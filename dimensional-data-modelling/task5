@@ -1,0 +1,65 @@
+/*
+task 2
+Can be done using two seperate methods, merge and insert overwrite.
+**Cumulative table generation query:** Write a query that populates the `actors` table one year at a time.
+
+*/
+
+WITH snapshot AS (
+  SELECT date_trunc('year', current_date)::date AS snapshot_date
+),
+
+incoming as (
+	select 
+	a.actor_id, 
+	a.actor,
+	a.quality_class,
+	a.is_active, 
+	(select snapshot_date from snapshot) as snapshot_date
+	from actors a
+),
+
+current_rows as (
+	select h.actor_id
+	from actors_history_scd h
+	where h."iscurrent" = TRUE
+),
+
+closed as (
+	update actors_history_scd h
+	set 
+	"effectiveenddate" = (select snapshot_date from snapshot) - interval '1 day',
+	"iscurrent" = False
+	from incoming i
+	where h.actor_id = i.actor_id 
+	and h."iscurrent" = TRUE
+	and (
+	h.quality_class is distinct from i.quality_class
+	or
+	h.is_active is distinct from i.is_active
+	)
+	returning h.actor_id
+),
+
+to_insert AS (
+  SELECT i.actor_id, i.actor, i.quality_class, i.is_active, i.snapshot_date
+  FROM incoming i
+  LEFT JOIN current_rows c ON c.actor_id = i.actor_id
+  LEFT JOIN closed       cl ON cl.actor_id = i.actor_id
+  WHERE c.actor_id IS NULL           -- brand new
+     OR cl.actor_id IS NOT NULL      -- changed this snapshot
+)
+
+INSERT INTO actors_history_scd
+  (actor_id, actor, quality_class, is_active,
+   "effectivestartdate", "effectiveenddate", "iscurrent")
+SELECT
+  t.actor_id,
+  t.actor,
+  t.quality_class,
+  t.is_active,
+  t.snapshot_date AS "effectivestartdate",
+  NULL            AS "effectiveenddate",
+  TRUE            AS "iscurrent"
+FROM to_insert t
+ORDER BY t.actor_id;
