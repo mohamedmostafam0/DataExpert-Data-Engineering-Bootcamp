@@ -2,8 +2,6 @@
 for the second method, we will be using 'delete using' to ensure idempotency.
 */
 
-WITH params(y) AS (VALUES (2019)),
-
 WITH current_year AS (
   SELECT extract(year from current_date)::int AS y
 ),

@@ -32,7 +32,7 @@ CREATE TABLE actor_films (
 --    Quality class depends on average rating of films 
 --    in the actor’s most recent year.
 -- -----------------------------------------------------
-CREATE OR REPLACE TYPE quality_class_enum 
+CREATE TYPE quality_class_enum 
     AS ENUM ('star','good','average','bad');
 
 -- -----------------------------------------------------

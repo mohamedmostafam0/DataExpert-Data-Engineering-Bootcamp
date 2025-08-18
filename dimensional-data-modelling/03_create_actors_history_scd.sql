@@ -4,7 +4,7 @@ task 3
 - Implements type 2 dimension modeling (i.e., includes `start_date` and `end_date` fields).
 - Tracks `quality_class` and `is_active` status for each actor in the `actors` table.
 */
-drop table actors_history_scd;
+
 
 create table actors_history_scd (
     surrogate_key serial PRIMARY KEY,
